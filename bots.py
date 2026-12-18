@@ -51,3 +51,30 @@ def random_player(market, player):
     if move[0] == "bid" or move[0] == "offer":
         return (move[0], move[1], random.randint(move[2], move[3]))
     return move
+
+
+# thinks every card is worth the same fixed value
+def make_greedy_player(value=7, edge=1):
+    def greedy_player(market, player):
+        moves = legal_moves(market, player)
+
+        for move in moves:
+            if move[0] == "buy" and market.offers[move[1]][0] < value:
+                return move
+            if move[0] == "sell" and market.bids[move[1]][0] > value:
+                return move
+
+        quotes = []
+        for move in moves:
+            if move[0] == "bid" and move[2] <= value - edge <= move[3]:
+                quotes.append(("bid", move[1], value - edge))
+            if move[0] == "offer" and move[2] <= value + edge <= move[3]:
+                quotes.append(("offer", move[1], value + edge))
+        if len(quotes) == 0:
+            return ("pass",)
+        return random.choice(quotes)
+
+    return greedy_player
+
+
+greedy_player = make_greedy_player()
