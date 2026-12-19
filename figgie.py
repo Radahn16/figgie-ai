@@ -51,11 +51,16 @@ def score(hands, goal):
 start_chips = 350
 
 
+# The market for one round. Each suit only keeps its best bid and best
+# offer, stored as (price, player). After any trade all of them get wiped,
+# same as in real Figgie.
 class Market:
     def __init__(self, hands):
         self.hands = []
+        self.start_hands = []
         for hand in hands:
             self.hands.append(hand[:])
+            self.start_hands.append(hand[:])
 
         # everyone pays the ante into the pot first
         ante = pot // len(hands)
@@ -135,7 +140,8 @@ class Market:
         self.trades.append((buyer, seller, suit, price))
         self.clear_books()
 
-
+    # actions look like ("bid", suit, price), ("offer", suit, price),
+    # ("buy", suit), ("sell", suit) or ("pass",)
     # returns False if the move isn't allowed, then it just counts as a pass
     def act(self, player, action):
         if action[0] == "pass":
@@ -152,17 +158,6 @@ class Market:
         elif action[0] == "sell":
             return self.sell(player, suit)
         return False
-
-
-# a bot that just does random stuff, good for testing
-def random_player(market, player):
-    suit = random.choice(suits)
-    move = random.choice(["bid", "offer", "buy", "sell", "pass"])
-    if move == "bid" or move == "offer":
-        return (move, suit, random.randint(1, 20))
-    if move == "pass":
-        return ("pass",)
-    return (move, suit)
 
 
 # players is a list of functions that take (market, player) and return an action
@@ -184,6 +179,8 @@ def play_round(players, turns=200):
 
 
 if __name__ == "__main__":
+    from bots import random_player
+
     market, goal, final = play_round([random_player] * 4)
     print("goal suit:", goal)
     print("trades:", len(market.trades))
