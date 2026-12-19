@@ -1,6 +1,7 @@
 import random
 
 from figgie import suits
+from probability import goal_probs, trade_probs
 
 max_price = 20
 
@@ -78,3 +79,41 @@ def make_greedy_player(value=7, edge=1):
 
 
 greedy_player = make_greedy_player()
+
+
+# prices each suit by its chance of being the goal suit
+def make_belief_player(goal_value=20, edge=2, use_trades=True, shift=0.1, by_price=False):
+    def belief_player(market, player):
+        # bought cards don't tell us anything about the deck, so use the dealt hand
+        hand = market.start_hands[player]
+        if use_trades:
+            probs = trade_probs(hand, market.trades, player, shift, by_price)
+        else:
+            probs = goal_probs(hand)
+
+        values = {}
+        for suit in suits:
+            values[suit] = probs[suit] * goal_value
+
+        moves = legal_moves(market, player)
+        for move in moves:
+            if move[0] == "buy" and market.offers[move[1]][0] < values[move[1]]:
+                return move
+            if move[0] == "sell" and market.bids[move[1]][0] > values[move[1]]:
+                return move
+
+        quotes = []
+        for move in moves:
+            if move[0] == "bid":
+                price = round(values[move[1]] - edge)
+            elif move[0] == "offer":
+                price = round(values[move[1]] + edge)
+            else:
+                continue
+            if move[2] <= price <= move[3]:
+                quotes.append((move[0], move[1], price))
+        if len(quotes) == 0:
+            return ("pass",)
+        return random.choice(quotes)
+
+    return belief_player
