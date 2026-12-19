@@ -67,9 +67,10 @@ def test_score_always_pays_out_whole_pot():
         hands = deal(deck, 4)
         assert round(sum(score(hands, goal_suit(sizes))), 6) == 200
 
-# trading
+# ---- trading ----
 
-from figgie import Market, play_round, random_player, start_chips
+from figgie import Market, play_round, start_chips
+from bots import random_player
 
 
 def small_market():
@@ -231,3 +232,125 @@ def test_any_suit_can_be_the_12():
             if sizes[suit] == 12:
                 seen.add(suit)
     assert seen == set(suits)
+
+
+# ---- random bot ----
+
+import copy
+from figgie import pot
+from bots import legal_moves
+
+
+def test_every_legal_move_is_accepted():
+    # try each move on a copy of the market so the real one isn't changed
+    for i in range(50):
+        deck, sizes = make_deck()
+        m = Market(deal(deck, 4))
+        for t in range(100):
+            p = t % 4
+            for move in legal_moves(m, p):
+                if move[0] == "bid" or move[0] == "offer":
+                    # both ends of the price range should work
+                    assert copy.deepcopy(m).act(p, (move[0], move[1], move[2]))
+                    assert copy.deepcopy(m).act(p, (move[0], move[1], move[3]))
+                else:
+                    assert copy.deepcopy(m).act(p, move)
+            m.act(p, random_player(m, p))
+
+
+def test_10000_random_games_never_make_money():
+    # 4 players * 350 chips each, nobody creates or destroys any
+    total = 4 * start_chips
+    for game in range(10000):
+        deck, sizes = make_deck()
+        goal = goal_suit(sizes)
+        m = Market(deal(deck, 4))
+        assert sum(m.chips) + pot == total
+        for t in range(200):
+            p = t % 4
+            assert m.act(p, random_player(m, p))
+            assert sum(m.chips) + pot == total
+            assert min(m.chips) >= 0
+            assert sum(len(h) for h in m.hands) == 40
+        final = score(m.hands, goal)
+        for p in range(4):
+            final[p] += m.chips[p]
+        assert round(sum(final), 6) == total
+
+
+# ---- greedy bot ----
+
+from bots import make_greedy_player, greedy_player
+
+
+def test_greedy_buys_cheap_offer():
+    m = small_market()
+    m.act(0, ("offer", "spades", 4))
+    greedy = make_greedy_player(value=7)
+    assert greedy(m, 3) == ("buy", "spades")
+
+
+def test_greedy_sells_into_high_bid():
+    m = small_market()
+    m.act(1, ("bid", "spades", 12))
+    greedy = make_greedy_player(value=7)
+    assert greedy(m, 0) == ("sell", "spades")
+
+
+def test_greedy_leaves_fair_prices_alone():
+    m = small_market()
+    m.act(0, ("offer", "spades", 9))
+    greedy = make_greedy_player(value=7)
+    assert greedy(m, 3) != ("buy", "spades")
+
+
+def test_greedy_quotes_around_its_value():
+    greedy = make_greedy_player(value=7, edge=2)
+    for i in range(50):
+        m = small_market()
+        move = greedy(m, 0)
+        if move[0] == "bid":
+            assert move[2] == 5
+        else:
+            assert move[0] == "offer" and move[1] == "spades" and move[2] == 9
+
+
+def test_greedy_moves_are_always_legal():
+    for i in range(200):
+        market, goal, final = play_round([greedy_player, random_player] * 2)
+        assert sum(len(h) for h in market.hands) == 40
+        assert round(sum(final), 6) == 4 * 300 + 200
+
+
+def test_greedy_never_rejected():
+    for i in range(50):
+        deck, sizes = make_deck()
+        m = Market(deal(deck, 4))
+        for t in range(200):
+            p = t % 4
+            bot = greedy_player if p % 2 == 0 else random_player
+            assert m.act(p, bot(m, p))
+
+
+from bots import make_belief_player
+
+
+def test_start_hands_dont_change():
+    m = small_market()
+    start = [h[:] for h in m.hands]
+    m.act(1, ("bid", "spades", 12))
+    m.act(0, ("sell", "spades"))
+    assert m.start_hands == start
+    assert m.hands != start
+
+
+def test_belief_players_never_rejected():
+    reader = make_belief_player(use_trades=True)
+    hand_only = make_belief_player(use_trades=False)
+    for i in range(50):
+        deck, sizes = make_deck()
+        m = Market(deal(deck, 4))
+        for t in range(200):
+            p = t % 4
+            bot = reader if p == 0 else hand_only
+            assert m.act(p, bot(m, p))
