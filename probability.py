@@ -45,6 +45,24 @@ def goal_probs(hand):
     return probs
 
 
+# each time someone else buys a suit, it looks a bit more like the goal.
+# with by_price, paying 10 counts twice as much as paying 5
+def trade_probs(hand, trades, me, shift=0.1, by_price=False):
+    probs = goal_probs(hand)
+    for buyer, seller, suit, price in trades:
+        if buyer == me:
+            continue
+        if by_price:
+            probs[suit] *= 1 + shift * price / 5
+        else:
+            probs[suit] *= 1 + shift
+
+    total = sum(probs.values())
+    for suit in suits:
+        probs[suit] /= total
+    return probs
+
+
 if __name__ == "__main__":
     hand = ["spades"] * 5 + ["clubs"] * 2 + ["hearts"] * 2 + ["diamonds"]
     print(hand)
