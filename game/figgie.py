@@ -47,7 +47,6 @@ def score(hands, goal):
 start_chips = 350
 
 
-# bids and offers are (price, player), all wiped after any trade
 class Market:
     def __init__(self, hands):
         self.hands = [hand[:] for hand in hands]
@@ -58,7 +57,6 @@ class Market:
 
         self.clear_books()
         self.trades = []
-        # every call to act() is one turn, passes too, so bots can tell how far in we are
         self.turns_played = 0
 
     def clear_books(self):
@@ -117,7 +115,6 @@ class Market:
         self.trades.append((buyer, seller, suit, price))
         self.clear_books()
 
-    # ("bid", suit, price), ("offer", suit, price), ("buy", suit), ("sell", suit), ("pass",)
     def act(self, player, action):
         self.turns_played += 1
         kind = action[0]

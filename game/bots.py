@@ -8,14 +8,11 @@ max_price = 20
 game_length = 200
 
 
-# real people wait for a good price early on, and only get cheaper near the end.
-# so the gap they want from their value starts at edge + patience and shrinks to edge
 def patience_edge(market, edge, patience):
     left = max(0, 1 - market.turns_played / game_length)
     return edge + patience * left
 
 
-# bids and offers come with a (low, high) price range
 def legal_moves(market, player):
     moves = [("pass",)]
     chips = market.chips[player]
@@ -101,7 +98,6 @@ def make_belief_player(goal_value=20, edge=2, use_trades=True, shift=0.1, by_pri
             values[suit] = probs[suit] * goal_value
         gap = patience_edge(market, edge, patience)
 
-        # only take a price that beats its value by the gap, not just any price over it
         moves = legal_moves(market, player)
         for move in moves:
             if move[0] == "buy" and market.offers[move[1]][0] <= values[move[1]] - gap:

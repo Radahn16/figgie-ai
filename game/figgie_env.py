@@ -8,8 +8,6 @@ from pettingzoo.utils import AgentSelector, wrappers
 from game.figgie import suits, make_deck, deal, goal_suit, score, Market, start_chips
 from game.bots import legal_moves, max_price
 
-# action ids: 0 is pass, then each suit gets a block of 2 + 2 * max_price:
-# buy, sell, bid at 1..max_price, offer at 1..max_price
 block = 2 + 2 * max_price
 num_actions = 1 + 4 * block
 obs_size = 45
@@ -81,9 +79,7 @@ class raw_env(AECEnv):
         self.market = Market(deal(deck, 4))
         self.turn = 0
 
-        # net[p][s] = cards of suit s player p bought minus sold
         self.net = np.zeros((4, 4), dtype=np.float32)
-        # every bid and offer so far, trades wipe the books but these stay
         self.bid_history = []
         self.offer_history = []
 
@@ -111,7 +107,6 @@ class raw_env(AECEnv):
     def observe(self, agent):
         p = self.seat[agent]
         m = self.market
-        # seats turned so index 0 is always me, then the players after me
         order = [(p + i) % 4 for i in range(4)]
         who = {order[i]: i + 1 for i in range(4)}
 
@@ -138,8 +133,6 @@ class raw_env(AECEnv):
         ]).astype(np.float32)
         return {"observation": obs, "action_mask": self.action_mask(p)}
 
-    # average bid and offer the other players made in each suit, 0 if there were none.
-    # people bid more for suits they believe in, so this says a lot about the goal suit
     def price_memory(self, p):
         averages = []
         for history in [self.bid_history, self.offer_history]:

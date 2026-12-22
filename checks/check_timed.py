@@ -9,11 +9,9 @@ from training.opponents import FastModel, make_version_player, pick_table, test_
 from training.timed_game import TimedFiggie
 from checks.tournament import mean_ci
 
-# games that training never uses
 final_seed = 1_000_000_000
 
 
-# table is a bot table from opponents.py, or a model file to play against 3 copies of it
 def play(job):
     path, table, games, seed = job
     model = FastModel(path)
@@ -35,7 +33,6 @@ def play(job):
     return profits, wins
 
 
-# every table gets its own cards, otherwise the games would not be independent
 def make_jobs(path, tables, games, seed, chunk):
     jobs = []
     for i, table in enumerate(tables):
@@ -45,7 +42,6 @@ def make_jobs(path, tables, games, seed, chunk):
     return jobs
 
 
-# gives back {table: (profits, win rate)}. the same seed means the same cards, so two models can be compared
 def check(pool, path, tables, games, seed=final_seed, chunk=50):
     jobs = make_jobs(path, tables, games, seed, chunk)
     parts = pool.map(play, jobs, chunksize=1)
@@ -67,8 +63,6 @@ def show_check(results):
         print(f"  vs {table:28} {mean:6.1f} per game  [{low:.1f}, {high:.1f}]  first {100 * wins:.1f}%")
 
 
-# python3 -m checks.check_timed results/timed/best.zip results/selfplay/best.zip
-# the first model is the new one, the others are what it has to beat
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("models", nargs="+")

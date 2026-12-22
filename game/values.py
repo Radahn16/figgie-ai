@@ -1,9 +1,7 @@
 from game.figgie import suits, pot, per_card
 
-# goal suit usually has 10 cards
 bonus = pot - per_card * 10
 
-# past this many, extra cards don't help win the bonus
 cards_to_win = 5
 
 
@@ -14,7 +12,6 @@ def card_value(prob, holding, bonus_weight=0.5):
     return prob * value
 
 
-# returns {suit: (bid, offer)}, None means don't quote
 def quote_prices(probs, hand, edge=1, max_hold=6, bonus_weight=0.5):
     quotes = {}
     for suit in suits:

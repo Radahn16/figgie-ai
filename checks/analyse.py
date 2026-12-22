@@ -13,7 +13,6 @@ from game.figgie_env import raw_env
 from training.train_ppo import FiggieVsBots, choose
 from game.bots import random_player, value_player, make_belief_player, make_greedy_player
 
-# seeds nothing else uses, so these games are new to the model
 seed = 900000
 out = "results/analysis"
 bots = {
@@ -23,12 +22,9 @@ bots = {
     "random": random_player,
 }
 
-# same colour for a player type in every chart, random is the grey baseline
 colours = {"AI": "#257de0", "belief": "#f47230", "value": "#00b894", "greedy": "#f2a600", "random": "#999999"}
 order = ["AI", "belief", "value", "greedy", "random"]
 
-
-# the normal game, but it writes down every move and how many goal cards everyone holds
 class LoggedGame(raw_env):
     def reset(self, seed=None, options=None):
         super().reset(seed=seed, options=options)
@@ -41,7 +37,7 @@ class LoggedGame(raw_env):
         traded = len(self.market.trades) > before
         if traded:
             buyer, seller, suit, price = self.market.trades[-1]
-            # a bid or offer that crossed the book is really a buy or a sell
+  
             kind = "buy" if buyer == p else "sell"
         else:
             kind = move[0]
@@ -50,7 +46,6 @@ class LoggedGame(raw_env):
         self.goal_held.append([h.count(self.goal) for h in self.market.hands])
 
 
-# plays the model against a mixed table of bots and keeps a log of each game
 def play_games(model, games):
     e = FiggieVsBots()
     e.game = LoggedGame()
@@ -69,7 +64,6 @@ def play_games(model, games):
     return logs
 
 
-# chart 1: does it hang on to goal cards? average goal cards in hand over the game
 def goal_cards_chart(logs):
     lines = {}
     for name in order:
@@ -92,7 +86,6 @@ def goal_cards_chart(logs):
     return lines
 
 
-# chart 2: does it bluff? a bluff here is bidding on a suit and then ending the game as a net seller of it
 def bluff_chart(logs):
     bluffs = {n: [0, 0] for n in order}
     goal_bids = {n: [0, 0] for n in order}
@@ -131,14 +124,12 @@ def bluff_chart(logs):
         tidy(ax)
     left.set_yticks(y)
     left.set_yticklabels(names)
-    # a quarter of bids would land on the goal suit by pure chance
     right.axvline(25, color="#999999", lw=1, ls=":")
     right.text(26, y[-1] - 0.45, "chance", color="#666666", fontsize=9)
     save(fig, "2_bluffing.png")
     return dict(zip(names, bluff_rate)), dict(zip(names, goal_rate))
 
 
-# chart 3: does it sell early? sells per game in each fifth of the game, goal suit and other suits apart
 def selling_chart(logs, windows=5):
     turns = len(logs[0]["held"]) - 1
     size = turns // windows

@@ -30,7 +30,6 @@ def hand_likelihood(hand, sizes):
 decks = all_decks()
 seen = {}
 
-# same decks as numpy arrays, plus a lookup table for comb(n, k)
 deck_sizes = np.array([[sizes[suit] for suit in suits] for sizes in decks])
 deck_goal = np.array([suits.index(partner[max(sizes, key=sizes.get)]) for sizes in decks])
 comb_table = np.array([[comb(n, k) for k in range(41)] for n in range(13)], dtype=float)
@@ -39,7 +38,6 @@ comb_table = np.array([[comb(n, k) for k in range(41)] for n in range(13)], dtyp
 def goal_probs(hand):
     key = tuple(hand.count(suit) for suit in suits)
     if key not in seen:
-        # the comb(40, len(hand)) part is the same for every deck so it cancels
         ways = comb_table[deck_sizes, key].prod(axis=1)
         probs = np.bincount(deck_goal, weights=ways / ways.sum(), minlength=4)
         seen[key] = {suit: float(probs[i]) for i, suit in enumerate(suits)}

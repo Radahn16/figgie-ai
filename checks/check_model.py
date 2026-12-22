@@ -9,7 +9,6 @@ from training.train_ppo import FiggieVsBots, make_ppo_player, choose, show
 from game.bots import random_player, value_player, make_belief_player, make_greedy_player
 from checks.tournament import mean_ci
 
-# new seeds, none of the training or tuning evals used these
 seed = 500000
 bots = {
     "random": random_player,
@@ -19,7 +18,6 @@ bots = {
 }
 
 
-# plays the model against a table, table(e) gives back the 4 seats (the model's own seat is skipped)
 def play(model, table, games):
     e = FiggieVsBots()
     e.pick_bots = lambda: table(e)
@@ -40,9 +38,7 @@ def tables():
     t = {}
     for name, bot in bots.items():
         t["3 " + name] = lambda e, bot=bot: [bot] * 4
-    # a different mix of bots every game, closer to a real table
     t["mixed bots"] = lambda e: [random.choice(list(bots.values())) for i in range(4)]
-    # older self-play versions, if there are any
     for f in sorted(glob.glob(os.path.join("results", "selfplay", "v*.zip"))):
         old = MaskablePPO.load(f)
         t["3 " + os.path.basename(f)[:-4]] = lambda e, old=old: [make_ppo_player(old, e.game)] * 4

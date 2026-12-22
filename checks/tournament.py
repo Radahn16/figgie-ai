@@ -7,12 +7,9 @@ import numpy as np
 from game.figgie import play_round, start_chips
 from game.bots import random_player, greedy_player, value_player
 
-# bots are made inside other functions so they can't be pickled, workers look them up by name
 opponents = {"random": random_player, "greedy": greedy_player}
 
 
-# value bot against three copies of one opponent, changing seats every game.
-# profit is chips at the end minus the 350 we started with
 def tournament(opponent, games=10000, start=0):
     profits = []
     others = []
@@ -32,7 +29,6 @@ def chunk(job):
     return tournament(opponents[name], games, start)
 
 
-# same as tournament() but the games are split over all cpu cores
 def parallel_tournament(name, games=10000, workers=None, seed=0):
     workers = workers or cpu_count()
     size = -(-games // workers)
@@ -51,7 +47,6 @@ def parallel_tournament(name, games=10000, workers=None, seed=0):
     return profits, others
 
 
-# mean and 95% confidence interval (normal approximation)
 def mean_ci(xs):
     xs = np.array(xs, dtype=float)
     mean = xs.mean()

@@ -6,8 +6,6 @@ import numpy as np
 from game.figgie import suits, make_deck, deal, goal_suit, score, Market, start_chips
 from game.bots import random_player, value_player, make_belief_player, make_greedy_player
 
-# a quick look at how the bots trade with each other, no AI needed.
-# same numbers as the selling chart in analyse.py: cards sold per player per game, in fifths of the game
 bots = {
     "belief": make_belief_player(),
     "value": value_player,

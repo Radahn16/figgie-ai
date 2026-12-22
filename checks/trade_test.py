@@ -7,7 +7,6 @@ from game.bots import make_belief_player
 hand_only = make_belief_player(use_trades=False)
 
 
-# how much chance player 0 gives the real goal suit, before and after reading trades
 def belief_check(games=500, shift=0.1, by_price=False):
     before = 0
     after = 0
@@ -24,7 +23,6 @@ def belief_check(games=500, shift=0.1, by_price=False):
     return before / games, after / games
 
 
-# one trade reader vs three hand-only bots, changing seats every game
 def profit_check(games=4000, shift=0.1, by_price=False):
     reader = make_belief_player(shift=shift, by_price=by_price)
     reader_total = 0
