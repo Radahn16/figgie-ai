@@ -89,7 +89,6 @@ python3 -m checks.check_timed results/best_timed.zip --games 10000 --tables all
 - `training/` has everything that trains the AI
 - `checks/` has the matches, speed tests and charts
 - `tests/` has the tests
-- `results/` has the trained models
 
 ## About this project
 
