@@ -93,4 +93,4 @@ python3 -m checks.check_timed results/best_timed.zip --games 10000 --tables all
 
 ## About this project
 
-I built this one step at a time with Claude, an AI assistant, which wrote a lot of the code. It's a personal project and isn't connected to Jane Street.
+It's a personal project and isn't connected to Jane Street.
