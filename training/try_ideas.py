@@ -10,8 +10,6 @@ from training.opponents import test_tables
 from checks.tournament import mean_ci
 from training.train_timed import make_parser, train
 
-# every idea changes one thing about the normal run, so we can see which change really helps.
-# START is replaced by the model we start from
 ideas = {
     "normal": "",
     "win_reward": "--reward win",
@@ -29,7 +27,6 @@ def flags_for(name, start, folder, steps, seed):
     return flags + ideas[name].replace("START", start).split()
 
 
-# python3 -m training.try_ideas --start results/selfplay/best.zip
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--start", default="results/selfplay/best.zip")
@@ -48,7 +45,6 @@ if __name__ == "__main__":
             folder = os.path.join(a.out, f"{name}_{seed}")
             best = os.path.join(folder, "best.zip")
             done = os.path.join(folder, "done")
-            # finished runs are skipped, so this can be stopped and started again
             if not os.path.exists(done):
                 print("---", name, "seed", seed, "---", flush=True)
                 train(make_parser().parse_args(flags_for(name, a.start, folder, a.steps, seed)))

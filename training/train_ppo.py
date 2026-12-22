@@ -18,26 +18,21 @@ opponents = {
     "value": value_player,
 }
 
-# hand, net trades, hand sizes, chips, books, turns left
 scale = np.array([10] * 4 + [5] * 16 + [10] * 4 + [300] * 4 + [20] * 4 + [4] * 4 + [20] * 4 + [4] * 4 + [200], dtype=np.float32)
 
-# what the net sees: the env's numbers, 4 goal suit guesses and 8 remembered prices
 input_size = obs_size + 4 + 8
 
 
 def seat_obs(game, seat):
     obs = game.observe(game.possible_agents[seat])
     mask = obs["action_mask"].astype(bool)
-    # the bots' goal suit guess from probability.py, the net had trouble working it out alone
     m = game.market
     probs = trade_probs(m.start_hands[seat], m.trades, seat)
     guess = [probs[s] for s in suits]
-    # new inputs go at the end, so older models can still read the start
     prices = np.array(game.price_memory(seat)) / 10
     return np.concatenate([obs["observation"] / scale, guess, prices]).astype(np.float32), mask
 
 
-# older models were trained before the price memory, so they only get the inputs they know
 def choose(model, obs, mask, deterministic=True):
     size = model.observation_space.shape[0]
     action, _ = model.predict(obs[:size], action_masks=mask, deterministic=deterministic)
@@ -48,8 +43,6 @@ def new_model(env, **kwargs):
     return MaskablePPO("MlpPolicy", env, n_steps=2048, batch_size=256, ent_coef=0.01, verbose=0, **kwargs)
 
 
-# loads a model to train it more. an older one gets the new inputs added with weight 0,
-# so it plays exactly like before and can learn to use them from there
 def load_model(path, env, **kwargs):
     old = MaskablePPO.load(path)
     if old.observation_space.shape[0] == input_size:
@@ -65,7 +58,6 @@ def load_model(path, env, **kwargs):
     return model
 
 
-# lets a trained model sit at the table like any other bot
 def make_ppo_player(model, game):
     def ppo_player(market, player):
         obs, mask = seat_obs(game, player)
@@ -74,7 +66,6 @@ def make_ppo_player(model, game):
     return ppo_player
 
 
-# one learning player against three fixed bots, the bots move inside step()
 class FiggieVsBots(gym.Env):
     def __init__(self, names=("random",)):
         super().__init__()
@@ -161,7 +152,6 @@ if __name__ == "__main__":
     model.save("results/ppo_vs_random")
     show("vs random:", evaluate(model, "random"))
 
-    # starting from the random-bot model it kept its bad habits, so this one starts fresh
     model = train(["random", "belief", "value"], steps * 3)
     model.save("results/ppo_vs_bots")
     for name in opponents:

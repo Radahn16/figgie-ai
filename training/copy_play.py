@@ -11,8 +11,6 @@ from training.timed_game import TimedFiggie, timed_obs
 gamma = 0.999
 
 
-# lets a strong player (a model file or the name of a bot) play, and writes down what it saw, what it did
-# and how much it won in the end
 def record(teacher, games, seed):
     model = None if teacher in classic else FastModel(teacher)
     e = TimedFiggie(lambda game: pick_table("mixed styles", game, []))
@@ -32,7 +30,6 @@ def record(teacher, games, seed):
             all_moves.append(action)
             obs, reward, done, cut, info = e.step(action)
             moves += 1
-        # a result far away counts a bit less, same as in training
         all_results += [reward * gamma ** (moves - 1 - t) for t in range(moves)]
     return (np.array(all_obs), np.array(all_masks), np.array(all_moves), np.array(all_results, dtype=np.float32))
 
@@ -46,7 +43,6 @@ def record_parallel(teacher, games, seed):
     return tuple(np.concatenate(column) for column in zip(*parts))
 
 
-# teaches the model to make the same moves, and to guess how the game will end
 def copy_player(model, data, epochs=5, batch=512, lr=0.0005):
     obs, masks, moves, results = [torch.as_tensor(d) for d in data]
     policy = model.policy

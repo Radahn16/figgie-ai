@@ -7,11 +7,8 @@ from game.figgie import suits, score, start_chips
 from game.figgie_env import raw_env, decode, num_actions
 from training.train_ppo import seat_obs, input_size
 
-# a round is 2 minutes, split into ticks of one second.
-# in every tick each player can do one thing or wait
 ticks = 120
 
-# new inputs: what each of the 3 other players bids on average in each suit, and the last price of each suit
 memory_size = 3 * 4 + 4
 timed_size = input_size + memory_size
 
@@ -21,12 +18,9 @@ class TimedGame(raw_env):
         super().reset(seed=seed, options=options)
         self.tick = 0
         self.last_price = [0] * 4
-        # total and number of the prices each player quoted in each suit
         self.sums = {"bid": np.zeros((4, 4)), "offer": np.zeros((4, 4))}
         self.counts = {"bid": np.zeros((4, 4)), "offer": np.zeros((4, 4))}
 
-    # moves is {player: move}. everyone picked their move looking at the same table,
-    # then they go in a random order, so sometimes somebody else is faster
     def play_tick(self, moves):
         seen = {}
         for p, move in moves.items():
@@ -38,11 +32,9 @@ class TimedGame(raw_env):
                 self.act(p, moves[p])
 
         self.tick += 1
-        # the bots and the old models know a game of 200 turns, so the clock is shown on that scale
         self.turn = self.turns * self.tick / ticks
         self.market.turns_played = self.turn
 
-    # the price a buy or sell would trade at right now
     def price_of(self, move):
         if move[0] == "buy":
             quote = self.market.offers[move[1]]
@@ -52,7 +44,6 @@ class TimedGame(raw_env):
             return None
         return None if quote is None else quote[0]
 
-    # the quote is gone, or was replaced by a worse one
     def too_late(self, move, seen):
         if move[0] not in ("buy", "sell"):
             return False
@@ -77,7 +68,6 @@ class TimedGame(raw_env):
             self.net[seller, s] -= 1
             self.last_price[s] = price
 
-    # same numbers as in raw_env, but it doesn't go through the whole history every time
     def price_memory(self, p):
         others = [q for q in range(4) if q != p]
         averages = []
@@ -92,12 +82,9 @@ def timed_obs(game, seat):
     obs, mask = seat_obs(game, seat)
     others = [(seat + i) % 4 for i in range(1, 4)]
     bids = game.sums["bid"][others] / np.maximum(game.counts["bid"][others], 1)
-    # at the end again, so older models can still read the start
     return np.concatenate([obs, bids.ravel() / 10, np.array(game.last_price) / 10]).astype(np.float32), mask
 
 
-# one learning player, the other three come from make_table(game).
-# each of them gets a random speed: the chance that it does something in a tick
 class TimedFiggie(gym.Env):
     def __init__(self, make_table, reward="profit", memory=True):
         super().__init__()

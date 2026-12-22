@@ -10,7 +10,6 @@ def random_policy(obs, rng):
     return int(rng.choice(np.flatnonzero(obs["action_mask"])))
 
 
-# plays one game, the wrappers only check our own mistakes so we skip them by default
 def play_game(policy, seed, wrapped=False):
     e = env() if wrapped else raw_env()
     rng = np.random.default_rng(seed)
@@ -30,7 +29,6 @@ def play_games(seeds, policy=random_policy, wrapped=False):
     return [play_game(policy, s, wrapped) for s in seeds]
 
 
-# splits the seeds over all cpu cores, every worker plays its own games
 def parallel_games(games, policy=random_policy, workers=None):
     workers = workers or cpu_count()
     size = -(-games // workers)

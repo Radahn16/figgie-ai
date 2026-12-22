@@ -16,7 +16,6 @@ from training.opponents import TableMaker, test_tables, training_tables
 from training.timed_game import TimedFiggie, timed_size
 from checks.tournament import mean_ci
 
-# only the bots, to see how much the older versions really help
 only_bots = {"mixed styles": 1}
 
 
@@ -25,12 +24,10 @@ class MakeEnv:
         self.args = (TableMaker(folder, shares), reward, memory)
 
     def __call__(self):
-        # one small net per process, torch would fight over the cores otherwise
         torch.set_num_threads(1)
         return TimedFiggie(*self.args)
 
 
-# "fresh" is a new net. a saved one gets the new inputs with weight 0, so it starts out playing like before
 def load_start(path, env, net=(64, 64), lr=0.0001, batch=512, seed=None):
     weights = None
     if path != "fresh":
@@ -50,15 +47,12 @@ def load_start(path, env, net=(64, 64), lr=0.0001, batch=512, seed=None):
     return model
 
 
-# the old value guesses are for another game. with those the first updates go in bad directions,
-# so first only the value part trains while the way it plays stays frozen
 def freeze_playing(model, frozen):
     for part in [model.policy.mlp_extractor.policy_net, model.policy.action_net]:
         for w in part.parameters():
             w.requires_grad = not frozen
 
 
-# same cards for both, better only if the whole 95% interval of the difference is above 0
 def clearly_better(new, old):
     mean, low, high = mean_ci(np.array(new) - np.array(old))
     return low > 0
@@ -86,7 +80,6 @@ def train(a):
 
     pool = mp.get_context("spawn").Pool(workers)
     each = max(50, a.games // len(test_tables))
-    # the first check of a new version uses the same cards every time, the second one uses cards it never saw
     best = all_profits(check(pool, best_file, test_tables, each, seed=1_000_000))
     print(f"start: {best.mean():.1f} per game", flush=True)
 
@@ -131,7 +124,6 @@ def train(a):
         print(f"chunk {chunk} ({minutes:.0f} min): {mean:.1f} per game" + (" NEW BEST" if kept else ""), "|",
               " ".join(n + " " + x for n, x in zip(test_tables, tables)), flush=True)
 
-        # last time a long run only got worse, so don't wander off too far
         if bad == a.give_up:
             lr = model.learning_rate / 2
             print("no better version in", bad, "chunks, back to the best one with learning rate", lr)

@@ -22,12 +22,9 @@ bots = {
     "random": random_player,
 }
 fixed_bots = list(bots.values())
-# a model is scored at all of these, "mixed" is a different mix of bots every game
 eval_tables = ["belief", "value", "greedy", "mixed"]
 
 
-# the other three seats are fixed bots, copies of the current agent or older saved versions.
-# the fixed bots keep it from drifting into habits that only work against itself
 class SelfPlayEnv(FiggieVsBots):
     def __init__(self, pool, latest_chance=0.5, bot_chance=0.5):
         super().__init__()
@@ -58,7 +55,6 @@ def pick_table(name):
     return [bots[name]] * 4
 
 
-# a win is finishing with the most chips at the table
 def play_table(model, name, games, seed):
     e = FiggieVsBots()
     e.pick_bots = lambda: pick_table(name)
@@ -80,8 +76,6 @@ def eval_vs_belief(model, games=500, seed=777):
     return wins / games, mean_ci(profits)
 
 
-# splits the games evenly over the tables, so a model can't score well by only beating one bot.
-# gives back the overall win rate and profit, plus the average profit at each table
 def eval_all(model, games=800, seed=777):
     each = max(2, games // len(eval_tables))
     everything = []
@@ -138,7 +132,6 @@ if __name__ == "__main__":
         t = time.time()
         model = MaskablePPO.load(best_file)
         model.set_env(SelfPlayEnv(pool))
-        # a new seed every round, otherwise each retry from the best model plays out the same
         model.set_random_seed(int(time.time()))
         model.learn(steps, reset_num_timesteps=False)
         win_rate, result = eval_vs_belief(model, games)

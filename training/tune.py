@@ -10,16 +10,11 @@ from sb3_contrib import MaskablePPO
 from training.train_ppo import new_model, load_model
 from training.train_selfplay import SelfPlayEnv, load_pool, eval_all, eval_tables, best_file
 
-# eval during training uses seeds from 777 (same as train_selfplay),
-# the final check uses seeds the runs never saw
 final_seed = 100000
 
-# how many chunks between adding our own newest version to the opponents
 pool_every = 5
 
 
-# same self-play table, but the reward can be changed.
-# "profit" is chips won / 100 like before, "win" adds +1 for finishing with the most chips
 class TuneEnv(SelfPlayEnv):
     def __init__(self, pool, reward="profit"):
         super().__init__(pool)
@@ -36,11 +31,8 @@ def table_scores(by_table):
     return " ".join(f"{name} {by_table[name]:.1f}" for name in eval_tables)
 
 
-# one starting model + learning rate + reward, trains in chunks until time runs out
-# and saves a checkpoint after each chunk
 def run(job):
     start, out, lr, reward, hours, steps, games = job
-    # every run gets its own cpu core, torch would fight over them otherwise
     torch.set_num_threads(1)
     name = os.path.basename(start).replace(".zip", "") + "_lr" + str(lr) + "_" + reward
     path = os.path.join(out, name)
@@ -55,7 +47,6 @@ def run(job):
         model = load_model(start, env, learning_rate=lr)
     model.set_random_seed(random.randrange(10 ** 6))
 
-    # the starting model goes in the pool too, so the newest opponent is as strong as we are
     first = os.path.join(path, "ckpt_000")
     model.save(first)
     pool.append(MaskablePPO.load(first))
@@ -84,7 +75,6 @@ def run(job):
         if best is None or mean > best[0]:
             best = (mean, ckpt)
 
-    # picking the top of many noisy scores flatters it, so check it again on new games
     model = MaskablePPO.load(best[1])
     return (name, best[1]) + eval_all(model, games * 4, seed=final_seed)
 
@@ -96,7 +86,6 @@ def baseline(start, games):
 
 
 if __name__ == "__main__":
-    # python3 -m training.tune 8 --start results/selfplay/best.zip,fresh --lrs 0.0001,0.0003 --rewards win --out results/tune_memory
     parser = argparse.ArgumentParser()
     parser.add_argument("hours", type=float, nargs="?", default=8, help="hours for each run")
     parser.add_argument("steps", type=int, nargs="?", default=100000, help="steps between checkpoints")

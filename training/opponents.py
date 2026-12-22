@@ -13,7 +13,6 @@ from game.bots import (legal_moves, patience_edge, game_length, random_player, g
 from training.timed_game import timed_obs
 
 
-# bids on the suit it has most of to make it look like the goal suit, then sells it to whoever believed it
 def make_bluff_player(bluff_until=0.4, top_price=8):
     honest = make_value_player()
 
@@ -28,7 +27,6 @@ def make_bluff_player(bluff_until=0.4, top_price=8):
             if move == ("sell", suit) and not early and market.bids[suit][0] >= 4:
                 return move
         move = honest(market, player)
-        # buying the bluff suit back would undo the whole trick
         if not early and move[:2] in [("bid", suit), ("buy", suit)]:
             return ("pass",)
         return move
@@ -36,18 +34,14 @@ def make_bluff_player(bluff_until=0.4, top_price=8):
     return bluff_player
 
 
-# pays almost full value right from the start and keeps collecting
 def make_aggressive_player(bonus_weight=1, max_hold=10):
     return make_value_player(edge=0, max_hold=max_hold, bonus_weight=bonus_weight, noise=2, patience=0)
 
 
-# plays like the Jane Street traders: picks a suit and collects 5 or 6 of it. bids low but takes a good offer
-# right away, and stops waiting when somebody else buys the same suit or the time runs out
 def make_trader_player(low_bid=3, patience=6, goal_cards=6, majority_value=60):
     def trader_player(market, player):
         probs = trade_probs(market.start_hands[player], market.trades, player)
         hand = market.hands[player]
-        # likely to be the goal and already close to a majority
         target = max(suits, key=lambda s: probs[s] * hand.count(s))
 
         bought = dict.fromkeys(suits, 0)
@@ -56,7 +50,6 @@ def make_trader_player(low_bid=3, patience=6, goal_cards=6, majority_value=60):
                 bought[suit] += 1
         gap = 1 if bought[target] > 0 else patience_edge(market, 1, patience)
 
-        # what the n-th card of a suit is worth. the 5th and 6th decide who gets the majority
         def worth(suit, n):
             if suit != target:
                 return probs[suit] * 10
@@ -70,7 +63,6 @@ def make_trader_player(low_bid=3, patience=6, goal_cards=6, majority_value=60):
             have = hand.count(suit)
             pay = worth(suit, have + 1) - gap
             ask = worth(suit, have) + gap
-            # somebody is collecting this one, so our cards are worth more to them
             if bought[suit] > 1:
                 ask += 2
 
@@ -89,8 +81,6 @@ def make_trader_player(low_bid=3, patience=6, goal_cards=6, majority_value=60):
     return trader_player
 
 
-# plays like the guy from the 5 day series. with 6 or more of one suit he chases its partner and pays extra,
-# otherwise he only buys low and sells high. he flips a coin to decide if he hides which suit he wants
 def make_chaser_player(skew=6, premium=2, cheap=4, expensive=7, goal_cards=6):
     now = {"market": None}
 
@@ -104,7 +94,6 @@ def make_chaser_player(skew=6, premium=2, cheap=4, expensive=7, goal_cards=6):
         hand = market.hands[player]
         most = max(suits, key=start.count)
         target = partner[most] if start.count(most) >= skew else None
-        # high prices in a suit make him believe in it more
         probs = trade_probs(start, market.trades, player, by_price=True)
 
         quotes = []
@@ -120,7 +109,6 @@ def make_chaser_player(skew=6, premium=2, cheap=4, expensive=7, goal_cards=6):
                 return move
             if move[0] == "sell" and suit != target and market.bids[suit][0] >= expensive:
                 return move
-            # when he hides he bids on everything, so nobody sees which one he is after
             if move[0] == "bid" and hand.count(suit) < goal_cards and (target is None or hiding or suit == target):
                 if move[2] <= min(pay, move[3]):
                     quotes.append(("bid", suit, move[2]))
@@ -131,7 +119,6 @@ def make_chaser_player(skew=6, premium=2, cheap=4, expensive=7, goal_cards=6):
     return chaser_player
 
 
-# always the same bots, for testing
 classic = {
     "belief": make_belief_player(),
     "value": value_player,
@@ -143,7 +130,6 @@ classic = {
     "chaser": make_chaser_player(),
 }
 
-# for training, every bot comes out a bit different so there is no single habit to learn by heart
 styles = {
     "belief": lambda: make_belief_player(goal_value=random.randint(14, 24), edge=random.randint(1, 4),
                                          patience=random.randint(0, 6)),
@@ -159,21 +145,16 @@ styles = {
                                          cheap=random.randint(3, 5)),
 }
 
-# every new version is scored at all of these
 test_tables = ["belief", "value", "greedy", "bluff", "aggressive", "trader", "chaser", "mixed"]
 
-# how often the learner sits at each kind of table while training.
-# greedy gets its own table because it was the weakest result
 training_tables = {"versions": 0.4, "greedy styles": 0.2, "mixed styles": 0.2, "everything": 0.2}
 
 
-# a saved model with only the numbers it needs to play. predict() from sb3 is slow for one move at a time
 class FastModel:
     def __init__(self, path):
         weights = MaskablePPO.load(path, device="cpu").policy.state_dict()
         names = sorted(n[:-7] for n in weights if n.startswith("mlp_extractor.policy_net") and n.endswith("weight"))
         self.layers = [(weights[n + ".weight"].numpy(), weights[n + ".bias"].numpy()) for n in names + ["action_net"]]
-        # older models know fewer inputs
         self.inputs = self.layers[0][0].shape[1]
 
     def scores(self, obs, mask):
@@ -186,7 +167,6 @@ class FastModel:
     def choose(self, obs, mask):
         return int(np.argmax(self.scores(obs, mask)))
 
-    # picks a move by its chance, so a table of copies doesn't play the same every time
     def sample(self, obs, mask):
         scores = self.scores(obs, mask)
         chances = np.cumsum(np.exp(scores - scores.max()))
@@ -201,7 +181,6 @@ def make_version_player(model, game):
     return version_player
 
 
-# all the saved AIs we have, oldest first and the newest one of this run last
 def find_versions(run_folder, old_folder="results/selfplay"):
     files = sorted(glob.glob(os.path.join(old_folder, "v*.zip")))
     for f in ["results/ppo_vs_bots.zip", os.path.join(old_folder, "best_old.zip"), os.path.join(old_folder, "best.zip")]:
@@ -211,13 +190,11 @@ def find_versions(run_folder, old_folder="results/selfplay"):
     return files
 
 
-# half the time the newest version, otherwise any of the older ones
 def pick_version(game, versions):
     model = versions[-1] if random.random() < 0.5 else random.choice(versions)
     return make_version_player(model, game)
 
 
-# gives back 4 players, the one in the learner's seat is not used
 def pick_table(name, game, versions):
     if name in classic:
         return [classic[name]] * 4
@@ -240,7 +217,6 @@ def pick_table(name, game, versions):
     raise ValueError("no table called " + name)
 
 
-# makes the table for each training game. it looks for new versions by itself, so self-play stays up to date
 class TableMaker:
     def __init__(self, run_folder, shares=training_tables):
         self.run_folder = run_folder
