@@ -13,7 +13,7 @@ You can read the full rules on [Jane Street's page](https://www.janestreet.com/f
 I made two versions:
 
 - **Turn-based:** players move one after another, 200 turns in total. This is the one you can play.
-- **2-minute:** 120 ticks of one second. Everyone can act in every tick, so two players can go for the same offer and only one gets it.
+- **2-minute:** Everyone can act in every tick, so two players can go for the same offer and only one gets it.
 
 In both versions bids and offers go from 1 to 20 chips.
 
